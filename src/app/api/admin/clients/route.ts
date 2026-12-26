@@ -65,7 +65,7 @@ export async function POST(request: Request) {
   const { error, session } = await requireRole(["partner", "office_manager"]);
   if (error) return error;
 
-  const { firstName, lastName, phone, email, clinicianId, status, frequency, startDate, notes } = await request.json();
+  const { firstName, lastName, phone, email, clinicianId, status, frequency, startDate, notes, smsApproved } = await request.json();
   if (!firstName || !lastName || !phone) {
     return NextResponse.json({ error: "missing_fields" }, { status: 400 });
   }
@@ -89,6 +89,7 @@ export async function POST(request: Request) {
     frequency: frequency || undefined,
     startDate: startDate || undefined,
     notes: notes ? encrypt(notes) : undefined,
+    smsApproved: smsApproved === true || smsApproved === "true" ? true : undefined,
   };
 
   await kv.set(`client:${id}`, JSON.stringify(client));

@@ -541,6 +541,32 @@ export default function RetentionManager() {
                           <div className="border-t border-border bg-bg-alt/30 px-4 py-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl">
                               <div>
+                                <label className="block text-xs font-medium text-text-secondary mb-1">First Name</label>
+                                <input
+                                  type="text"
+                                  value={c.firstName || ""}
+                                  onChange={(e) => updateLocal(c.id, "firstName", e.target.value)}
+                                  onBlur={(e) => {
+                                    handleBlurSave(c.id, "firstName", e.target.value);
+                                    updateLocal(c.id, "name", `${e.target.value} ${c.lastName}`.trim());
+                                  }}
+                                  className="w-full px-3 py-2 rounded-lg border border-border bg-white text-text text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-medium text-text-secondary mb-1">Last Name</label>
+                                <input
+                                  type="text"
+                                  value={c.lastName || ""}
+                                  onChange={(e) => updateLocal(c.id, "lastName", e.target.value)}
+                                  onBlur={(e) => {
+                                    handleBlurSave(c.id, "lastName", e.target.value);
+                                    updateLocal(c.id, "name", `${c.firstName} ${e.target.value}`.trim());
+                                  }}
+                                  className="w-full px-3 py-2 rounded-lg border border-border bg-white text-text text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
+                                />
+                              </div>
+                              <div>
                                 <label className="block text-xs font-medium text-text-secondary mb-1">Email</label>
                                 <input
                                   type="email"

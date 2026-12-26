@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
+import { IconCheck } from "@tabler/icons-react";
 
 interface AddClientFormProps {
   onSuccess: () => void;
@@ -14,6 +15,7 @@ export default function AddClientForm({ onSuccess }: AddClientFormProps) {
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
   const [clinicianId, setClinicianId] = useState("");
+  const [smsApproved, setSmsApproved] = useState(false);
   const [clinicians, setClinicians] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -35,7 +37,7 @@ export default function AddClientForm({ onSuccess }: AddClientFormProps) {
     const res = await fetch("/api/admin/clients", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ firstName, lastName, phone, clinicianId }),
+      body: JSON.stringify({ firstName, lastName, phone, clinicianId, smsApproved }),
     });
 
     if (res.ok) {
@@ -69,6 +71,16 @@ export default function AddClientForm({ onSuccess }: AddClientFormProps) {
           ...clinicians.map((c) => ({ value: c.id, label: c.name })),
         ]}
       />
+      <label className="flex items-center gap-3 cursor-pointer group">
+        <button
+          type="button"
+          onClick={() => setSmsApproved(!smsApproved)}
+          className={`inline-flex items-center justify-center w-6 h-6 rounded border transition-colors ${smsApproved ? "bg-green-100 border-green-400 text-green-700" : "bg-white border-border text-transparent group-hover:border-border-dark"}`}
+        >
+          {smsApproved && <IconCheck size={14} />}
+        </button>
+        <span className="text-sm text-text">Approved for text messages</span>
+      </label>
       {error && <p className="text-sm text-error">{error}</p>}
       <Button type="submit" loading={loading} className="w-full">Add Client</Button>
     </form>

@@ -129,7 +129,7 @@ export interface BatchEntry {
   clinicianId: string;
   appointmentTime: string;
   sendAfterMinutes: number;
-  status: 'pending' | 'sent' | 'failed' | 'consent_pending' | 'expired';
+  status: 'pending' | 'sent' | 'failed' | 'consent_pending' | 'expired' | 'cancelled';
   sendId?: string;
 }
 
@@ -159,7 +159,9 @@ export type AuditAction =
   | 'sms_consent_confirmed'
   | 'client_updated'
   | 'retention_updated'
-  | 'report_viewed';
+  | 'report_viewed'
+  | 'batch_entry_cancelled'
+  | 'batch_cancelled';
 
 export interface AuditEntry {
   id: string;

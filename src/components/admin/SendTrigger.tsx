@@ -6,7 +6,15 @@ import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { useToast } from "@/components/ui/Toast";
-import { IconSend, IconLink, IconCheck, IconX } from "@tabler/icons-react";
+import { IconSend, IconLink, IconCheck, IconX, IconInfoCircle } from "@tabler/icons-react";
+
+interface ClientWithMeta {
+  id: string;
+  name: string;
+  clinicianId: string;
+  smsApproved?: boolean;
+  lastSurveySentAt?: string | null;
+}
 
 export default function SendTrigger() {
   const [clientId, setClientId] = useState("");
@@ -14,7 +22,7 @@ export default function SendTrigger() {
   const [showClientDropdown, setShowClientDropdown] = useState(false);
   const [clinicianId, setClinicianId] = useState("");
   const [templateId, setTemplateId] = useState("");
-  const [clients, setClients] = useState<{ id: string; name: string; clinicianId: string; smsApproved?: boolean }[]>([]);
+  const [clients, setClients] = useState<ClientWithMeta[]>([]);
   const [clinicians, setClinicians] = useState<{ id: string; name: string }[]>([]);
   const [templates, setTemplates] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
@@ -25,8 +33,10 @@ export default function SendTrigger() {
   const { addToast } = useToast();
 
   const filteredClients = clients.filter((c) =>
-    c.smsApproved && c.name.toLowerCase().includes(clientSearch.toLowerCase())
+    c.name.toLowerCase().includes(clientSearch.toLowerCase())
   );
+
+  const selectedClient = clients.find((c) => c.id === clientId);
 
   useEffect(() => {
     fetch("/api/admin/clients").then((r) => r.json()).then((d) => setClients(d.clients || [])).catch(() => {});
@@ -53,6 +63,7 @@ export default function SendTrigger() {
       rate_limited: "This client was already sent a survey in the last 24 hours",
       client_not_found: "Client not found",
       missing_fields: "Missing required fields",
+      sms_not_approved: "This client is not approved for SMS — check the SMS box on their client record first",
     };
     const msg = data.error === "sms_failed"
       ? `SMS failed: ${data.detail || "unknown error"}`
@@ -67,8 +78,8 @@ export default function SendTrigger() {
       setSendResult({ type: "error", message: "Please select a clinician" });
       return;
     }
-    const selectedClient = clients.find((c) => c.id === clientId);
-    if (!confirm(`Send survey to ${selectedClient?.name || "this client"}?`)) return;
+    const sc = clients.find((c) => c.id === clientId);
+    if (!confirm(`Send survey to ${sc?.name || "this client"}?`)) return;
 
     setSendResult(null);
     setGeneratedLink(null);
@@ -81,14 +92,14 @@ export default function SendTrigger() {
     if (res.ok) {
       const data = await res.json().catch(() => ({}));
       if (data.consentRequested) {
-        const name = selectedClient?.name || "client";
+        const name = sc?.name || "client";
         const msg = data.prompted
           ? `Consent request texted to ${name}. The survey will send automatically when they reply YES.`
           : `${name} was already asked to reply YES. The survey will send when they do.`;
         setSendResult({ type: "success", message: msg });
         addToast("Awaiting YES reply", "success");
       } else {
-        setSendResult({ type: "success", message: `Survey sent to ${selectedClient?.name || "client"}` });
+        setSendResult({ type: "success", message: `Survey sent to ${sc?.name || "client"}` });
         addToast("Survey SMS sent", "success");
       }
       resetForm();
@@ -120,8 +131,8 @@ export default function SendTrigger() {
       await navigator.clipboard.writeText(data.surveyUrl);
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 3000);
-      const selectedClient = clients.find((c) => c.id === clientId);
-      setSendResult({ type: "success", message: `Survey link created for ${selectedClient?.name || "client"} — copied to clipboard` });
+      const sc = clients.find((c) => c.id === clientId);
+      setSendResult({ type: "success", message: `Survey link created for ${sc?.name || "client"} — copied to clipboard` });
       addToast("Link copied to clipboard", "success");
     } else {
       const data = await res.json().catch(() => ({}));
@@ -130,9 +141,16 @@ export default function SendTrigger() {
     setLinkLoading(false);
   };
 
+  const formatDate = (d: string) => new Date(d).toLocaleDateString();
+
   return (
     <Card>
       <div className="space-y-4">
+        <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-800">
+          <IconInfoCircle size={16} className="shrink-0 mt-0.5" />
+          <span>Only clients with the <strong>SMS Approved</strong> checkbox enabled on their client record will receive text messages. Clients without approval are shown below but cannot be sent an SMS.</span>
+        </div>
+
         {sendResult && (
           <div className={`flex items-center justify-between px-4 py-3 rounded-lg text-sm font-medium ${
             sendResult.type === "success"
@@ -169,9 +187,19 @@ export default function SendTrigger() {
                     setClientSearch(c.name);
                     setShowClientDropdown(false);
                   }}
-                  className="w-full text-left px-3 py-2 text-sm text-text hover:bg-bg-alt transition-colors"
+                  className="w-full text-left px-3 py-2 text-sm hover:bg-bg-alt transition-colors flex items-center justify-between gap-2"
                 >
-                  {c.name}
+                  <span className={c.smsApproved ? "text-text" : "text-text-secondary"}>{c.name}</span>
+                  <span className="flex items-center gap-2 shrink-0">
+                    {c.smsApproved ? (
+                      <span className="inline-flex items-center gap-0.5 text-xs text-green-700"><IconCheck size={12} /> SMS</span>
+                    ) : (
+                      <span className="text-xs text-text-secondary/50">No SMS</span>
+                    )}
+                    {c.lastSurveySentAt && (
+                      <span className="text-xs text-text-secondary">Last: {formatDate(c.lastSurveySentAt)}</span>
+                    )}
+                  </span>
                 </button>
               ))}
             </div>
@@ -182,6 +210,21 @@ export default function SendTrigger() {
             </div>
           )}
         </div>
+
+        {selectedClient && (
+          <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-bg-alt/50 border border-border text-sm">
+            {selectedClient.smsApproved ? (
+              <span className="inline-flex items-center gap-1 text-green-700 font-medium"><IconCheck size={14} /> SMS Approved</span>
+            ) : (
+              <span className="text-amber-700 font-medium">Not approved for SMS</span>
+            )}
+            <span className="text-text-secondary">|</span>
+            <span className="text-text-secondary">
+              Last survey: {selectedClient.lastSurveySentAt ? formatDate(selectedClient.lastSurveySentAt) : "Never"}
+            </span>
+          </div>
+        )}
+
         <Select
           label="Clinician"
           value={clinicianId}
